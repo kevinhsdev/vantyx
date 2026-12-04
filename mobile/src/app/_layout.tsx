@@ -1,14 +1,10 @@
-import {
-  BarlowCondensed_700Bold,
-  BarlowCondensed_800ExtraBold_Italic,
-  BarlowCondensed_900Black_Italic,
-  useFonts,
-} from '@expo-google-fonts/barlow-condensed';
+import { BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold_Italic, BarlowCondensed_900Black_Italic, useFonts } from '@expo-google-fonts/barlow-condensed';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated';
 
 import { StoreProvider, useStore } from '@/store';
 import { C, N } from '@/theme';
@@ -21,7 +17,7 @@ const theme = {
 };
 
 function Nav() {
-  const { onboarded } = useStore();
+  const { onboarded, settings } = useStore();
   const header = {
     headerStyle: { backgroundColor: C.bg },
     headerTintColor: C.text,
@@ -34,26 +30,30 @@ function Nav() {
     fullScreenGestureEnabled: true,
   };
   return (
-    <Stack screenOptions={header}>
-      <Stack.Protected guard={!onboarded}>
-        <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={onboarded}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="aula/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="nivel" options={{ headerShown: false, presentation: 'transparentModal', animation: 'fade' }} />
-        <Stack.Screen name="sala/[id]" options={{ title: 'Sala' }} />
-        <Stack.Screen name="criar-sala" options={{ title: 'Criar sala', presentation: 'modal' }} />
-        <Stack.Screen name="campeonato/[id]" options={{ title: 'Campeonato' }} />
-        <Stack.Screen name="jogador/[id]" options={{ title: 'Jogador' }} />
-        <Stack.Screen name="conversas" options={{ title: 'Conversas' }} />
-        <Stack.Screen name="chat" options={{ headerShown: false }} />
-        <Stack.Screen name="configuracoes" options={{ title: 'Configurações' }} />
-        <Stack.Screen name="rankings" options={{ title: 'Rankings' }} />
-        <Stack.Screen name="editar-perfil" options={{ title: 'Editar perfil', presentation: 'modal' }} />
-        <Stack.Screen name="planos" options={{ title: 'Planos', presentation: 'modal' }} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      {/* "Reduzir animações" nas configurações vale para todo o app, além da opção do sistema. */}
+      <ReducedMotionConfig mode={settings.reduceMotion ? ReduceMotion.Always : ReduceMotion.System} />
+      <Stack screenOptions={header}>
+        <Stack.Protected guard={!onboarded}>
+          <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={onboarded}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="aula/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="nivel" options={{ headerShown: false, presentation: 'transparentModal', animation: 'fade' }} />
+          <Stack.Screen name="sala/[id]" options={{ title: 'Sala' }} />
+          <Stack.Screen name="criar-sala" options={{ title: 'Criar sala', presentation: 'modal' }} />
+          <Stack.Screen name="campeonato/[id]" options={{ title: 'Campeonato' }} />
+          <Stack.Screen name="jogador/[id]" options={{ title: 'Jogador' }} />
+          <Stack.Screen name="conversas" options={{ title: 'Conversas' }} />
+          <Stack.Screen name="chat" options={{ headerShown: false }} />
+          <Stack.Screen name="configuracoes" options={{ title: 'Configurações' }} />
+          <Stack.Screen name="rankings" options={{ title: 'Rankings' }} />
+          <Stack.Screen name="editar-perfil" options={{ title: 'Editar perfil', presentation: 'modal' }} />
+          <Stack.Screen name="planos" options={{ title: 'Planos', presentation: 'modal' }} />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }
 
