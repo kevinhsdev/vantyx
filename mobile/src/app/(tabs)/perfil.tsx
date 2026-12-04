@@ -8,7 +8,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { Avatar, Cover, coverColor } from '@/broadcast';
 import { ACHIEVEMENTS, HISTORY, PLAYERS, XP_PER_LEVEL, levelOf } from '@/data';
 import { useStore } from '@/store';
-import { AREA, C, N, PAD, R, S, tint } from '@/theme';
+import { AREA, C, N, PAD, R, S, tint, safeTop } from '@/theme';
 import { Bar, Icon, Press, Rolling, Screen, Segmented, Stamp, T, type IconName } from '@/ui';
 
 const DAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
@@ -79,20 +79,25 @@ export default function Perfil() {
     { label: 'Fazer sua primeira publicação', done: myPosts.length > 0, go: () => router.push('/comunidade') },
   ];
   const doneTasks = tasks.filter((t) => t.done).length;
-  const coverH = 200 + insets.top;
+  const coverH = 200 + safeTop(insets.top);
 
   return (
     <Screen>
       {/* Topo: capa com a cor do avatar, avatar grande e o nível preso nele */}
-      <View style={{ marginTop: -(insets.top + S.sm), paddingTop: insets.top + S.sm, alignItems: 'center' }}>
+      <View style={{ marginTop: -(safeTop(insets.top) + S.lg), paddingTop: safeTop(insets.top) + S.sm, alignItems: 'center' }}>
         <Cover color={coverColor(s.cover, s.avatar)} height={coverH} />
-        <View style={styles.topBar}>
+        <View style={[styles.topBar, { paddingTop: safeTop(insets.top) + S.xs }]}>
           <Press onPress={() => router.push('/rankings')} accessibilityRole="button" accessibilityLabel="Rankings" style={styles.roundBtn}>
             <Icon name="rank" size={18} />
           </Press>
-          <Press onPress={() => router.push('/editar-perfil')} accessibilityRole="button" accessibilityLabel="Editar perfil" style={styles.roundBtn}>
-            <Icon name="edit" size={18} />
-          </Press>
+          <View style={{ flexDirection: 'row', gap: S.sm }}>
+            <Press onPress={() => router.push('/editar-perfil')} accessibilityRole="button" accessibilityLabel="Editar perfil" style={styles.roundBtn}>
+              <Icon name="edit" size={18} />
+            </Press>
+            <Press onPress={() => router.push('/configuracoes')} accessibilityRole="button" accessibilityLabel="Configurações" style={styles.roundBtn}>
+              <Icon name="gear" size={18} />
+            </Press>
+          </View>
         </View>
         <Press onPress={() => router.push('/editar-perfil')} accessibilityRole="button" accessibilityLabel="Trocar avatar" style={{ marginTop: 56 }}>
           <Animated.View key={s.avatar} entering={FadeIn.duration(260)}>
@@ -282,8 +287,9 @@ export default function Perfil() {
 
       <View style={[styles.card, { paddingVertical: S.xs, marginTop: S.xxl }]}>
         <MenuRow icon="rank" color={AREA.compete} label="Rankings" hint="Partidas confirmadas no VANTYX" onPress={() => router.push('/rankings')} />
-        <MenuRow icon="bolt" color={C.score} label="Planos" hint={`Você está no ${s.plan}`} onPress={() => router.push('/planos')} />
-        <MenuRow icon="flag" color={C.text2} label="Recomeçar a demonstração" onPress={() => s.set({ onboarded: false })} />
+        <MenuRow icon="crown" color={C.score} label="Assinatura" hint={s.plan === 'Free' ? 'Plano grátis · ver planos' : `${s.plan} ativo`} onPress={() => router.push('/planos')} />
+        <MenuRow icon="chat" color={AREA.community} label="Conversas" hint="Grupos e mensagens diretas" onPress={() => router.push('/conversas')} />
+        <MenuRow icon="gear" color={C.text2} label="Configurações" hint="Notificações, privacidade e app" onPress={() => router.push('/configuracoes')} />
       </View>
       <T v="cap" tone={3} style={{ paddingHorizontal: PAD, marginTop: S.xl, textAlign: 'center' }}>
         Seguidores e visitas são de demonstração. VANTYX é independente e não é afiliado à Epic Games.

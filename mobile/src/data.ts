@@ -148,12 +148,71 @@ export const GROUPS: Group[] = [
   { id: 'g4', name: 'Zero Build Brasil', about: 'Tudo sobre o modo sem construção.', members: 1277, tag: 'ZB', hue: '#C9A7FF', online: 87, mode: 'Zero Build' },
 ];
 
-export type Message = { id: string; author: string; avatar: number; text: string; time: string; me?: boolean };
-export const MESSAGES: Message[] = [
-  { id: 'm1', author: 'Tetris_BR', avatar: 7, text: 'Zone Wars às 22h confirmado, sala já tá aberta.', time: '20:41' },
-  { id: 'm2', author: 'Lua.Clutch', avatar: 2, text: 'Vou depois do Box Fight. Guardem uma vaga.', time: '20:44' },
-  { id: 'm3', author: 'RampaReta', avatar: 1, text: 'Alguém de mobile? Queria treinar edição antes.', time: '20:52' },
+export type Message = {
+  id: string; author: string; avatar: number; text: string; time: string; me?: boolean;
+  day?: string; reply?: string; reactions?: string[]; reactedByMe?: string; image?: string; read?: boolean;
+};
+// Conversa: grupo (ref = id do grupo) ou direta (ref = id do jogador).
+export type Thread = { id: string; kind: 'group' | 'dm'; ref: string; pinned?: boolean; muted?: boolean; unread: number };
+export const THREADS: Thread[] = [
+  { id: 'g1', kind: 'group', ref: 'g1', pinned: true, unread: 3 },
+  { id: 'dm-p1', kind: 'dm', ref: 'p1', pinned: true, unread: 2 },
+  { id: 'g2', kind: 'group', ref: 'g2', unread: 0 },
+  { id: 'dm-p5', kind: 'dm', ref: 'p5', unread: 0 },
+  { id: 'g3', kind: 'group', ref: 'g3', muted: true, unread: 12 },
+  { id: 'dm-p2', kind: 'dm', ref: 'p2', unread: 0 },
+  { id: 'dm-p4', kind: 'dm', ref: 'p4', unread: 1 },
 ];
+const me = (id: string, text: string, time: string, extra: Partial<Message> = {}): Message => ({ id, author: '', avatar: -1, text, time, me: true, read: true, ...extra });
+export const MESSAGES: Record<string, Message[]> = {
+  g1: [
+    { id: 'g1a', author: 'nando.edit', avatar: 4, text: 'Treino de edição amanhã cedo, alguém?', time: '18:02', day: 'Ontem' },
+    me('g1b', 'Eu topo, depois das 10h', '18:10'),
+    { id: 'g1c', author: 'Tetris_BR', avatar: 7, text: 'Zone Wars às 22h confirmado, sala já tá aberta.', time: '20:41', day: 'Hoje', reactions: ['🔥', '🔥', '👍'] },
+    { id: 'g1d', author: 'Lua.Clutch', avatar: 2, text: 'Vou depois do Box Fight. Guardem uma vaga.', time: '20:44' },
+    { id: 'g1e', author: 'RampaReta', avatar: 1, text: 'Alguém de mobile? Queria treinar edição antes.', time: '20:52', reply: 'g1a' },
+  ],
+  'dm-p1': [
+    me('p1a', 'Boa partida ontem! Aquele 90 no final foi absurdo', '23:40', { day: 'Ontem' }),
+    { id: 'p1b', author: 'Lua.Clutch', avatar: 2, text: 'Valeu demais 😅 treinei muito essa semana', time: '23:42', reactions: ['❤️'] },
+    { id: 'p1c', author: 'Lua.Clutch', avatar: 2, text: 'Hoje tem Box Fight 2v2 às 21:30', time: '19:05', day: 'Hoje' },
+    { id: 'p1d', author: 'Lua.Clutch', avatar: 2, text: 'Bora de dupla? Falta uma vaga', time: '19:05' },
+  ],
+  g2: [
+    { id: 'g2a', author: 'nando.edit', avatar: 4, text: 'Scrim de quinta com 24 de 32. Quem ainda não fez check-in, faz até quarta.', time: '14:20', day: 'Hoje' },
+    me('g2b', 'Check-in feito ✅', '14:31'),
+  ],
+  'dm-p5': [
+    { id: 'p5a', author: 'RampaReta', avatar: 1, text: 'Como você faz a edição de janela tão rápido?', time: '16:12', day: 'Hoje' },
+    me('p5b', 'Muda o atalho de editar para o botão do lado. Faz a aula de edição rápida, ajudou muito', '16:20'),
+  ],
+  g3: [
+    { id: 'g3a', author: 'Gui.Storm', avatar: 11, text: 'Primeira vitória da vida!!! 🏆', time: '12:48', day: 'Hoje', reactions: ['🎉', '🎉', '🎉', '❤️'] },
+    { id: 'g3b', author: 'Bia_ZB', avatar: 9, text: 'Parabéns! Agora é só subir de nível', time: '12:50' },
+  ],
+  'dm-p2': [
+    { id: 'p2a', author: 'Tetris_BR', avatar: 7, text: 'Procurando duo fixo pro campeonato de dezembro', time: '11:03', day: 'Ontem' },
+    me('p2b', 'Bora conversar, jogo à noite', '11:30'),
+    { id: 'p2c', author: 'Tetris_BR', avatar: 7, text: 'Fechou, te chamo', time: '11:31' },
+  ],
+  'dm-p4': [{ id: 'p4a', author: 'Bia_ZB', avatar: 9, text: 'Te mandei convite pro Zero Build Nights 👀', time: '20:15', day: 'Hoje' }],
+};
+// Respostas simuladas para a conversa parecer viva na demonstração.
+export const AUTO_REPLIES = ['Fechou!', 'Boa, bora 🔥', 'Tô entrando agora', 'Kkkkk verdade', 'Me chama na sala', 'Pode crer 👍'];
+
+// O que cada nível desbloqueia. Só aparência e moeda do app: nada que dê vantagem em partida.
+export type Reward = { name: string; kind: 'frame' | 'coins' | 'avatar' | 'cover' | 'title' };
+export const REWARDS: Record<number, Reward> = {
+  15: { name: 'Moldura Placar', kind: 'frame' },
+  16: { name: '150 VX', kind: 'coins' },
+  17: { name: 'Avatar Faísca', kind: 'avatar' },
+  18: { name: 'Capa Neon', kind: 'cover' },
+  19: { name: '300 VX', kind: 'coins' },
+  20: { name: 'Título "Construtor"', kind: 'title' },
+  21: { name: 'Moldura Lendária', kind: 'frame' },
+  22: { name: '500 VX', kind: 'coins' },
+};
+export const rewardAt = (level: number): Reward => REWARDS[level] ?? (level % 2 ? { name: 'Moldura de temporada', kind: 'frame' } : { name: '200 VX', kind: 'coins' });
 
 export const ACHIEVEMENTS = [
   { id: 'a1', name: 'Primeira aula', need: 1 },
@@ -175,3 +234,13 @@ export const PERIODS = ['Semana', 'Mês', 'Temporada'] as const;
 
 export const XP_PER_LEVEL = 500;
 export const levelOf = (xp: number) => Math.floor(xp / XP_PER_LEVEL) + 1;
+
+// Nome, imagem e status de uma conversa a partir do id ("g1" = grupo, "dm-p1" = direta).
+export function threadMeta(id: string) {
+  if (id.startsWith('dm-')) {
+    const p = PLAYERS.find((x) => x.id === id.slice(3)) ?? PLAYERS[0];
+    return { kind: 'dm' as const, name: p.nick, avatar: p.avatar, online: p.online, player: p, group: undefined };
+  }
+  const g = GROUPS.find((x) => x.id === id) ?? GROUPS[0];
+  return { kind: 'group' as const, name: g.name, avatar: undefined, online: false, player: undefined, group: g };
+}

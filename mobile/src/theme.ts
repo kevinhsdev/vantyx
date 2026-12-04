@@ -42,6 +42,9 @@ export const F = {
 
 export const S = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, xxxl: 40 } as const;
 export const PAD = 20;
+// Topo seguro: a área da câmera/status bar e, no mínimo, 20pt quando ela não existe (web, Android sem recorte).
+// Depois dela vem o respiro de 16pt onde ficaria a barra de navegação (HIG / Material 3).
+export const safeTop = (inset: number) => Math.max(inset, 20);
 export const R = { sm: 4, md: 8 } as const;
 
 // Movimento: ease-out forte para entradas, springs críticos para objetos.

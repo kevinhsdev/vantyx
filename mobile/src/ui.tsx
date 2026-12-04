@@ -27,17 +27,20 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { C, EASE_OUT, F, N, PAD, R, S, SPRING_SOFT, TAB_BAR, tint } from './theme';
+import { C, EASE_OUT, F, N, PAD, R, S, SPRING_SOFT, TAB_BAR, safeTop, tint } from './theme';
 
 export const ease = Easing.bezier(...EASE_OUT);
 
 // Haptics: só onde existe hardware; na web não faz nada.
 const native = Platform.OS !== 'web';
+// Preferência de vibração, ligada pela tela de configurações.
+export const prefs = { haptics: true };
+const buzz = () => native && prefs.haptics;
 export const haptic = {
-  tap: () => native && Haptics.selectionAsync(),
-  press: () => native && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
-  success: () => native && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
-  warn: () => native && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+  tap: () => buzz() && Haptics.selectionAsync(),
+  press: () => buzz() && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
+  success: () => buzz() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  warn: () => buzz() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
 };
 
 /* ---------- Texto ---------- */
@@ -117,6 +120,19 @@ const ICONS = {
   bell: ['bell', 'notifications'],
   versus: ['figure.fencing', 'swords'],
   controller: ['gamecontroller', 'sports_esports'],
+  gear: ['gearshape', 'settings'],
+  attach: ['paperclip', 'attach_file'],
+  reply: ['arrowshape.turn.up.left', 'reply'],
+  more: ['ellipsis', 'more_horiz'],
+  read: ['checkmark.circle.fill', 'done_all'],
+  gift: ['gift', 'redeem'],
+  crown: ['crown', 'diamond'],
+  pin: ['pin.fill', 'push_pin'],
+  mute: ['bell.slash', 'notifications_off'],
+  phone: ['phone', 'call'],
+  smile: ['face.smiling', 'mood'],
+  shield: ['lock.shield', 'shield'],
+  info: ['info.circle', 'info'],
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -488,7 +504,7 @@ export function Screen({
   ) : null;
   if (!scroll)
     return (
-      <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + S.sm }}>
+      <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: safeTop(insets.top) + S.lg }}>
         {glow}
         <Animated.View style={[{ flex: 1 }, arrive]}>
           {head}
@@ -499,7 +515,7 @@ export function Screen({
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: C.bg }}
-      contentContainerStyle={{ paddingTop: insets.top + S.sm, paddingBottom: Math.max(insets.bottom, 10) + TAB_BAR + 48 }}
+      contentContainerStyle={{ paddingTop: safeTop(insets.top) + S.lg, paddingBottom: Math.max(insets.bottom, 10) + TAB_BAR + 48 }}
       contentInsetAdjustmentBehavior="never"
       showsVerticalScrollIndicator={false}>
       {glow}

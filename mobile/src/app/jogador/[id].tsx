@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, AVATAR_BG, Cover } from '@/broadcast';
 import { PLAYERS } from '@/data';
 import { useStore } from '@/store';
-import { AREA, C, MODE_HUE, N, PAD, R, S, tint } from '@/theme';
+import { AREA, C, MODE_HUE, N, PAD, R, S, tint, safeTop } from '@/theme';
 import { Bar, Button, Icon, Press, Rolling, T, haptic } from '@/ui';
 
 function confirm(title: string, body: string, ok: string) {
@@ -64,8 +64,8 @@ export default function Jogador() {
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 60 }}
         showsVerticalScrollIndicator={false}>
-        <View style={{ alignItems: 'center', paddingTop: insets.top + 64 }}>
-          <Cover color={AVATAR_BG[p.avatar % AVATAR_BG.length]} height={insets.top + 200} />
+        <View style={{ alignItems: 'center', paddingTop: safeTop(insets.top) + 64 }}>
+          <Cover color={AVATAR_BG[p.avatar % AVATAR_BG.length]} height={safeTop(insets.top) + 200} />
           <View>
             <Avatar id={p.avatar} size={104} ring={C.bg} />
             <View style={[styles.dot, { backgroundColor: p.online ? AREA.community : N[5] }]} />
@@ -123,7 +123,7 @@ export default function Jogador() {
             onPress={() => s.toggleFriend(p.id)}
             style={{ flex: 1 }}
           />
-          <Button label="Mensagem" kind="secondary" icon="chat" onPress={() => router.push('/chat')} style={{ flex: 1 }} />
+          <Button label="Mensagem" kind="secondary" icon="chat" onPress={() => router.push(`/chat?id=dm-${p.id}`)} style={{ flex: 1 }} />
         </View>
 
         <View style={styles.mutual}>
@@ -208,12 +208,12 @@ export default function Jogador() {
         </T>
       </Animated.ScrollView>
 
-      <Animated.View style={[styles.topBar, { height: insets.top + 56 }, bar]}>
+      <Animated.View style={[styles.topBar, { height: safeTop(insets.top) + 56 }, bar]}>
         <T v="title" numberOfLines={1} style={{ marginBottom: 16 }}>
           {p.nick}
         </T>
       </Animated.View>
-      <View style={{ position: 'absolute', left: PAD - 4, top: insets.top + 8 }}>
+      <View style={{ position: 'absolute', left: PAD - 4, top: safeTop(insets.top) + 8 }}>
         <Press onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Voltar" style={styles.back}>
           <Icon name="back" size={20} />
         </Press>

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Diagram } from '@/broadcast';
 import { LESSONS } from '@/data';
 import { useStore } from '@/store';
-import { C, N, PAD, S } from '@/theme';
+import { C, N, PAD, S, safeTop } from '@/theme';
 import { Button, Icon, Press, T, haptic } from '@/ui';
 
 export default function Aula() {
@@ -37,7 +37,7 @@ export default function Aula() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + S.sm }}>
+    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: safeTop(insets.top) + S.sm }}>
       <View style={{ paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: S.md }}>
         <Press onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Fechar aula" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10 }}>
           <Icon name="close" size={22} color={C.text2} />

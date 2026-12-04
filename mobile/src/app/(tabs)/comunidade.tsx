@@ -184,7 +184,7 @@ export default function Comunidade() {
     <Screen
       title="Comunidade" icon="community" accent={AREA.community}
       right={
-        <Press onPress={() => router.push('/chat')} accessibilityRole="button" accessibilityLabel="Abrir chat" style={styles.iconBtn}>
+        <Press onPress={() => router.push('/conversas')} accessibilityRole="button" accessibilityLabel="Abrir conversas" style={styles.iconBtn}>
           <Icon name="chat" size={22} />
         </Press>
       }>
@@ -215,7 +215,7 @@ export default function Comunidade() {
                     </Pop>
                     <Rolling value={p.likes + (liked ? 1 : 0)} size={15} color={liked ? C.score : C.text2} family={F.label} />
                   </Press>
-                  <Press onPress={() => router.push('/chat')} accessibilityRole="button" accessibilityLabel="Comentar" style={styles.action}>
+                  <Press onPress={() => router.push('/chat?id=g1')} accessibilityRole="button" accessibilityLabel="Comentar" style={styles.action}>
                     <Icon name="chat" size={20} color={C.text2} />
                     <T v="foot" tone={2} style={{ fontWeight: '600' }}>{p.comments}</T>
                   </Press>
@@ -239,7 +239,7 @@ export default function Comunidade() {
           ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: PAD, gap: S.lg }}>
               {GROUPS.filter((g) => s.groups.includes(g.id)).map((g) => (
-                <Press key={g.id} onPress={() => router.push('/chat')} accessibilityRole="button" accessibilityLabel={`Abrir conversa de ${g.name}`} highlight={false} style={{ alignItems: 'center', width: 72 }}>
+                <Press key={g.id} onPress={() => router.push(`/chat?id=${g.id}`)} accessibilityRole="button" accessibilityLabel={`Abrir conversa de ${g.name}`} highlight={false} style={{ alignItems: 'center', width: 72 }}>
                   <View style={[styles.story, { borderColor: g.hue }]}>
                     <View style={[styles.storyIn, { backgroundColor: tint(g.hue, 0.2) }]}>
                       <T v="d4" style={{ color: g.hue }}>{g.tag}</T>

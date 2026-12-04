@@ -1,6 +1,19 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
-import { GROUPS, LESSONS, MESSAGES, POSTS, ROOMS, levelOf, type Level, type Message, type Mode, type Post, type Room } from './data';
+import { GROUPS, LESSONS, MESSAGES, POSTS, ROOMS, THREADS, levelOf, type Level, type Message, type Mode, type Post, type Room, type Thread } from './data';
+import { prefs } from './ui';
+
+export type Settings = {
+  notifRooms: boolean;
+  notifMessages: boolean;
+  notifCups: boolean;
+  weekly: boolean;
+  haptics: boolean;
+  reduceMotion: boolean;
+  showOnline: boolean;
+  publicProfile: boolean;
+  dmFrom: 'Todos' | 'Seguidores' | 'Ninguém';
+};
 
 // ponytail: estado em memória, some ao fechar o app. Trocar por banco quando houver contas reais.
 type State = {
@@ -24,7 +37,10 @@ type State = {
   posts: Post[];
   liked: string[];
   groups: string[];
-  messages: Message[];
+  messages: Record<string, Message[]>;
+  threads: Thread[];
+  settings: Settings;
+  claimed: string[];
   tournaments: string[];
   friends: string[];
   plan: 'Free' | 'Pro' | 'Elite' | 'Org';
@@ -53,6 +69,9 @@ const initial: State = {
   liked: [],
   groups: [GROUPS[0].id],
   messages: MESSAGES,
+  threads: THREADS,
+  claimed: [],
+  settings: { notifRooms: true, notifMessages: true, notifCups: true, weekly: false, haptics: true, reduceMotion: false, showOnline: true, publicProfile: true, dmFrom: 'Todos' },
   tournaments: [],
   friends: ['p1', 'p5'],
   plan: 'Free',
@@ -67,7 +86,11 @@ type Ctx = State & {
   toggleLike: (id: string) => void;
   addPost: (text: string, extra?: Pick<Post, 'attach' | 'image'>) => void;
   toggleGroup: (id: string) => void;
-  sendMessage: (text: string) => void;
+  sendMessage: (thread: string, msg: Pick<Message, 'text'> & Partial<Message>) => void;
+  react: (thread: string, msg: string, emoji: string) => void;
+  readThread: (thread: string) => void;
+  claimMission: (id: string, xp: number) => { leveled: boolean };
+  setting: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
   toggleTournament: (id: string) => void;
   toggleFriend: (id: string) => void;
 };
@@ -123,10 +146,47 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toggleGroup(id) {
       setS((p) => ({ ...p, groups: toggle(p.groups, id) }));
     },
-    sendMessage(text) {
+    sendMessage(thread, msg) {
       const now = new Date();
-      const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
-      setS((p) => ({ ...p, messages: [...p.messages, { id: `msg-${Date.now()}`, author: p.nick, avatar: p.avatar, text, time, me: true }] }));
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      setS((p) => {
+        const list = p.messages[thread] ?? [];
+        const m: Message = { id: `msg-${Date.now()}-${Math.random()}`, author: p.nick, avatar: p.avatar, time, ...msg };
+        // Chegou resposta: o que eu mandei antes foi lido.
+        const prev = m.me ? list : list.map((x) => (x.me ? { ...x, read: true } : x));
+        // A conversa sobe para o topo (fixadas continuam acima na lista).
+        const t = p.threads.find((x) => x.id === thread) ?? { id: thread, kind: thread.startsWith('dm-') ? ('dm' as const) : ('group' as const), ref: thread.replace('dm-', ''), unread: 0 };
+        return { ...p, messages: { ...p.messages, [thread]: [...prev, m] }, threads: [t, ...p.threads.filter((x) => x.id !== thread)] };
+      });
+    },
+    react(thread, msg, emoji) {
+      setS((p) => ({
+        ...p,
+        messages: {
+          ...p.messages,
+          [thread]: p.messages[thread].map((m) => {
+            if (m.id !== msg) return m;
+            // Minha reação é a última da lista: tocar no mesmo emoji tira, outro emoji troca.
+            const mine = m.reactedByMe;
+            const rest = (m.reactions ?? []).slice(0, mine ? -1 : undefined);
+            return mine === emoji ? { ...m, reactions: rest, reactedByMe: undefined } : { ...m, reactions: [...rest, emoji], reactedByMe: emoji };
+          }),
+        },
+      }));
+    },
+    claimMission(id, xp) {
+      if (s.claimed.includes(id)) return { leveled: false };
+      const next = s.xp + xp;
+      const leveled = levelOf(next) > levelOf(s.xp);
+      setS((p) => ({ ...p, xp: p.xp + xp, claimed: [...p.claimed, id], pendingLevelUp: leveled ? levelOf(next) : p.pendingLevelUp }));
+      return { leveled };
+    },
+    readThread(thread) {
+      setS((p) => ({ ...p, threads: p.threads.map((t) => (t.id === thread ? { ...t, unread: 0 } : t)) }));
+    },
+    setting(key, value) {
+      if (key === 'haptics') prefs.haptics = value as boolean;
+      setS((p) => ({ ...p, settings: { ...p.settings, [key]: value } }));
     },
     toggleTournament(id) {
       setS((p) => ({ ...p, tournaments: toggle(p.tournaments, id) }));

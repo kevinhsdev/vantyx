@@ -3,8 +3,8 @@ import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions, type La
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 
-import { MODE_TAG, type Diagram as DiagramKind, type Room } from './data';
-import { C, F, MODE_HUE, N, PAD, R, S, tint } from './theme';
+import { MODE_TAG, threadMeta, type Diagram as DiagramKind, type Room } from './data';
+import { AREA, C, F, MODE_HUE, N, PAD, R, S, tint } from './theme';
 import { Bar, ease, Icon, LiveTag, Press, Rolling, Stamp, T } from './ui';
 
 /* ---------- Marca: o V facetado, vetorizado do logo.png ---------- */
@@ -323,3 +323,24 @@ export function Cover({ color, height }: { color: string; height: number }) {
     </Svg>
   );
 }
+
+/* ---------- Conversa: avatar do jogador ou selo do grupo ---------- */
+
+export function ThreadAvatar({ id, size = 52 }: { id: string; size?: number }) {
+  const m = threadMeta(id);
+  if (m.group)
+    return (
+      <View style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: tint(m.group.hue, 0.18), alignItems: 'center', justifyContent: 'center' }}>
+        <T v="d4" style={{ color: m.group.hue, fontSize: size * 0.36, lineHeight: size * 0.4 }}>
+          {m.group.tag}
+        </T>
+      </View>
+    );
+  return (
+    <View>
+      <Avatar id={m.avatar!} size={size} />
+      {m.online && <View style={{ position: 'absolute', right: 0, bottom: 0, backgroundColor: AREA.community, borderWidth: 2.5, borderColor: C.bg, width: size * 0.28, height: size * 0.28, borderRadius: size * 0.14 }} />}
+    </View>
+  );
+}
+

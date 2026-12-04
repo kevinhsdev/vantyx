@@ -46,10 +46,12 @@ function Nav() {
         <Stack.Screen name="criar-sala" options={{ title: 'Criar sala', presentation: 'modal' }} />
         <Stack.Screen name="campeonato/[id]" options={{ title: 'Campeonato' }} />
         <Stack.Screen name="jogador/[id]" options={{ title: 'Jogador' }} />
-        <Stack.Screen name="chat" options={{ title: 'Build Masters' }} />
+        <Stack.Screen name="conversas" options={{ title: 'Conversas' }} />
+        <Stack.Screen name="chat" options={{ headerShown: false }} />
+        <Stack.Screen name="configuracoes" options={{ title: 'Configurações' }} />
         <Stack.Screen name="rankings" options={{ title: 'Rankings' }} />
         <Stack.Screen name="editar-perfil" options={{ title: 'Editar perfil', presentation: 'modal' }} />
-        <Stack.Screen name="planos"options={{ title: 'Planos', presentation: 'modal' }} />
+        <Stack.Screen name="planos" options={{ title: 'Planos', presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
   );

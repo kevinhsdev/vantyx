@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/broadcast';
-import { MODE_TAG, PLAYERS } from '@/data';
+import { GROUPS, MODE_TAG, PLAYERS } from '@/data';
 import { useStore } from '@/store';
 import { C, F, MODE_HUE, N, PAD, R, S } from '@/theme';
 import { Button, Icon, LiveTag, Rolling, Stamp, T } from '@/ui';
@@ -95,7 +95,12 @@ export default function Sala() {
         ) : joined ? (
           <View style={{ flexDirection: 'row', gap: S.sm }}>
             <Button label="Sair" kind="quiet" onPress={() => s.toggleRoom(room.id)} style={{ flex: 1 }} />
-            <Button label="Chat da sala" kind="secondary" icon="chat" onPress={() => router.push('/chat')} style={{ flex: 2 }} />
+            <Button label="Chat da sala" kind="secondary" icon="chat" onPress={() => {
+                // Sala de grupo abre o grupo; sala avulsa abre a conversa com quem organiza.
+                const g = GROUPS.find((x) => x.name === room.group);
+                const host = PLAYERS.find((x) => x.nick === room.host);
+                router.push(`/chat?id=${g ? g.id : host ? `dm-${host.id}` : 'g2'}`);
+              }} style={{ flex: 2 }} />
           </View>
         ) : (
           <Button label={full ? 'Sala lotada' : 'Entrar na sala'} disabled={full} onPress={() => s.toggleRoom(room.id)} />

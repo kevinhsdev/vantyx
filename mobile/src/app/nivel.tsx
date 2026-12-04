@@ -11,7 +11,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Cut } from '@/broadcast';
-import { levelOf } from '@/data';
+import { levelOf, rewardAt } from '@/data';
 import { useStore } from '@/store';
 import { C, F, N, PAD, S } from '@/theme';
 import { Button, Rolling, T, ease, haptic } from '@/ui';
@@ -69,7 +69,9 @@ export default function Nivel() {
           </Cut>
         </Animated.View>
         <Animated.View style={[{ paddingHorizontal: PAD, marginTop: S.xxl }, restStyle]} accessibilityLiveRegion="polite">
-          <T v="body" tone={2}>Aula concluída e +250 XP. Seu nível de aprendizado agora é {level}.</T>
+          <T v="body" tone={2}>
+            Seu nível de aprendizado agora é {level} e você desbloqueou <T v="body" style={{ color: C.score, fontWeight: '700' }}>{rewardAt(level).name}</T>.
+          </T>
           <T v="foot" tone={3} style={{ marginTop: S.sm }}>
             Nível de aprendizado mede aulas e treino. Não é o seu ranking competitivo.
           </T>
