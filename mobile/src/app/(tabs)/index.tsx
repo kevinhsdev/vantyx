@@ -1,30 +1,136 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Svg, { Circle, Defs, LinearGradient, Polygon, Rect, Stop } from 'react-native-svg';
 
 import { Avatar } from '@/broadcast';
 import { LESSONS, MODE_TAG, PLAYERS, TOURNAMENTS, XP_PER_LEVEL, levelOf, rewardAt, type Reward } from '@/data';
 import { useStore } from '@/store';
-import { AREA, C, F, MODE_HUE, PAD, R, S, tint } from '@/theme';
-import { Bar, Demo, Icon, LiveTag, Press, Rolling, Screen, Section, T, ease, haptic, type IconName } from '@/ui';
-
-// Atalhos: o que dá para fazer agora, cada um com a cor da sua área.
-const SHORTCUTS: { label: string; icon: IconName; color: string; to: '/aprender' | '/competitivo' | '/criar-sala' | '/comunidade' }[] = [
-  { label: 'Aprender', icon: 'learn', color: AREA.learn, to: '/aprender' },
-  { label: 'Achar sala', icon: 'search', color: AREA.compete, to: '/competitivo' },
-  { label: 'Criar sala', icon: 'plus', color: C.score, to: '/criar-sala' },
-  { label: 'Galera', icon: 'community', color: AREA.community, to: '/comunidade' },
-];
+import { AREA, C, F, MODE_HUE, N, PAD, R, S, tint } from '@/theme';
+import { Bar, Demo, Icon, LiveTag, Press, Screen, Section, T, ease, haptic, type IconName } from '@/ui';
 
 const REWARD_ICON: Record<Reward['kind'], IconName> = { frame: 'medal', coins: 'bolt', avatar: 'profile', cover: 'image', title: 'flag' };
+const HERO_H = 248;
+const RAD = R.md + 8; // cantos dos cartões grandes da Home
 
 function greeting() {
   const h = new Date().getHours();
   return h < 5 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
 }
 
-type Feature = { key: string; hue: string; mark: string; kicker: string; title: string; meta: string; cta: string; live?: boolean; progress?: number; go: () => void };
+// Próximo horário "HH:MM" de hoje (ou amanhã, se já passou).
+function nextAt(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() < Date.now()) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+function useCountdown(target: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!target) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [target]);
+  const s = Math.max(0, Math.floor((target - now) / 1000));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+}
+
+// Avatar com o anel de XP em volta: o progresso do nível sempre à vista.
+function XpRing({ avatar, value, level }: { avatar: number; value: number; level: number }) {
+  const size = 58;
+  const r = (size - 4) / 2;
+  const len = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={N[4]} strokeWidth={3} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={C.score}
+          strokeWidth={3}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${len * value} ${len}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      <Avatar id={avatar} size={46} />
+      <View style={styles.ringLevel}>
+        <T v="cap" tone="on" style={{ fontWeight: '800', fontSize: 10, lineHeight: 12 }}>
+          {level}
+        </T>
+      </View>
+    </View>
+  );
+}
+
+// Arte do destaque: degradê da cor do modo e as faixas diagonais da transmissão.
+function HeroArt({ hue, w, id }: { hue: string; w: number; id: string }) {
+  const h = HERO_H;
+  return (
+    <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+      <Defs>
+        <LinearGradient id={`hero-${id}`} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={hue} stopOpacity={0.5} />
+          <Stop offset="0.65" stopColor={C.surface} stopOpacity={1} />
+        </LinearGradient>
+      </Defs>
+      <Rect width={w} height={h} fill={`url(#hero-${id})`} />
+      {[0, 1, 2, 3].map((i) => (
+        <Polygon key={i} points={`${w * 0.5 + i * 38},0 ${w * 0.5 + i * 38 + 18},0 ${w * 0.22 + i * 38 + 18},${h} ${w * 0.22 + i * 38},${h}`} fill={hue} opacity={0.08} />
+      ))}
+    </Svg>
+  );
+}
+
+type Feature = { key: string; hue: string; mark: string; kicker: string; title: string; meta: string; cta: string; icon: IconName; at?: number; live?: boolean; go: () => void };
+
+function FeatureCard({ f, w }: { f: Feature; w: number }) {
+  const left = useCountdown(f.at ?? 0);
+  return (
+    <Press onPress={f.go} accessibilityRole="button" accessibilityLabel={`${f.kicker}: ${f.title}`} scaleTo={0.98} style={[styles.hero, { width: w }]}>
+      <HeroArt hue={f.hue} w={w} id={f.key} />
+      <T style={[styles.heroMark, { color: tint(f.hue, 0.22) }]}>{f.mark}</T>
+      <View style={{ flexDirection: 'row' }}>
+        {f.live ? (
+          <LiveTag label="Ao vivo" />
+        ) : f.at ? (
+          <View style={styles.timer}>
+            <Icon name="bolt" size={12} color={C.score} />
+            <T v="cap" style={{ color: C.text, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+              começa em {left}
+            </T>
+          </View>
+        ) : null}
+      </View>
+      <View style={{ flex: 1 }} />
+      <T v="foot" style={{ color: f.hue, fontWeight: '700' }} numberOfLines={1}>
+        {f.kicker}
+      </T>
+      <T v="d2" style={{ marginTop: S.xs }} numberOfLines={2}>
+        {f.title}
+      </T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: S.md, gap: S.md }}>
+        <T v="foot" tone={2} numberOfLines={1} style={{ flex: 1 }}>
+          {f.meta}
+        </T>
+        <View style={[styles.cta, { backgroundColor: f.key === 'aula' ? C.score : C.text }]}>
+          <Icon name={f.icon} size={14} color={C.onScore} />
+          <T v="foot" tone="on" style={{ fontWeight: '700' }}>
+            {f.cta}
+          </T>
+        </View>
+      </View>
+    </Press>
+  );
+}
 
 export default function Home() {
   const s = useStore();
@@ -34,14 +140,15 @@ export default function Home() {
   const trail = LESSONS.filter((l) => l.trail === s.level);
   const next = trail.find((l) => !s.done.includes(l.id)) ?? LESSONS.find((l) => !s.done.includes(l.id));
   const live = s.rooms.find((r) => r.state === 'ao vivo');
+  const tonight = s.rooms.find((r) => r.state === 'aberta' && r.when.startsWith('Hoje'));
   const today = s.rooms.filter((r) => r.state !== 'concluída').slice(0, 6);
   const cup = TOURNAMENTS[0];
-  const partners = PLAYERS.filter((p) => p.online && p.id !== 'p6');
-  const cardW = Math.min(width - PAD * 2 - 28, 420);
+  const cardW = Math.min(width - PAD * 2, 440);
   const [page, setPage] = useState(0);
   const unread = s.threads.reduce((n, t) => n + (t.muted ? 0 : t.unread), 0);
-  const reward = rewardAt(level + 1);
-  const track = [1, 2, 3, 4].map((i) => ({ lv: level + i, r: rewardAt(level + i) }));
+
+  // Passe de nível: o atual já ganho, o próximo em destaque e os seguintes bloqueados.
+  const tiers = [0, 1, 2, 3, 4, 5].map((i) => ({ lv: level + i, r: rewardAt(level + i), state: i === 0 ? 'got' : i === 1 ? 'next' : 'locked' }));
 
   // Missões do dia: XP extra por coisas que já existem no app. Resgatar soma de verdade.
   const missions = [
@@ -54,142 +161,77 @@ export default function Home() {
     if (s.claimMission(id, xp).leveled) router.push('/nivel');
   };
 
-  // Destaques: o que vale a pena agora, cada um com a cor do que é.
+  // Liga da semana: XP desta semana. Os 3 primeiros sobem de liga.
+  const myWeek = 380 + (s.xp - 6800);
+  const all = [...PLAYERS.slice(0, 6).map((p) => ({ id: p.id, nick: p.nick, avatar: p.avatar, pts: Math.round(p.points / 9.5) })), { id: 'me', nick: s.nick, avatar: s.avatar, pts: myWeek }].sort(
+    (a, b) => b.pts - a.pts,
+  );
+  const myPos = all.findIndex((p) => p.id === 'me') + 1;
+  const league = all.slice(0, 5).some((p) => p.id === 'me') ? all.slice(0, 5) : [...all.slice(0, 4), all[myPos - 1]];
+
+  // Amigos jogando agora: quem está online e numa sala aberta.
+  const playing = PLAYERS.filter((p) => p.online)
+    .map((p) => ({ p, room: s.rooms.find((r) => r.host === p.nick && r.state !== 'concluída') }))
+    .filter((x) => x.room)
+    .slice(0, 3);
+
   const features: Feature[] = [
-    ...(next
-      ? [{ key: 'aula', hue: AREA.learn, mark: '', kicker: `Continuar · ${next.trail}`, title: next.title, meta: `${next.min} min · +${next.xp} XP`, cta: 'Começar aula', progress: trail.filter((l) => s.done.includes(l.id)).length / Math.max(1, trail.length), go: () => router.push(`/aula/${next.id}`) }]
-      : []),
     ...(live
-      ? [{ key: 'live', hue: MODE_HUE[live.mode] ?? AREA.compete, mark: MODE_TAG[live.mode], kicker: live.mode, title: live.title, meta: `${live.filled}/${live.cap} jogadores · host ${live.host}`, cta: 'Entrar agora', live: true, go: () => router.push(`/sala/${live.id}`) }]
+      ? [{ key: 'live', hue: MODE_HUE[live.mode] ?? AREA.compete, mark: MODE_TAG[live.mode], kicker: `${live.mode} · host ${live.host}`, title: live.title, meta: `${live.filled}/${live.cap} jogadores`, cta: 'Assistir', icon: 'play' as IconName, live: true, go: () => router.push(`/sala/${live.id}`) }]
       : []),
-    { key: 'cup', hue: MODE_HUE[cup.mode] ?? C.score, mark: MODE_TAG[cup.mode], kicker: `Campeonato · ${cup.date}`, title: cup.name, meta: `${cup.teams + (s.tournaments.includes(cup.id) ? 1 : 0)}/${cup.cap} duplas · ${cup.prize}`, cta: s.tournaments.includes(cup.id) ? 'Ver chave' : 'Inscrever dupla', go: () => router.push(`/campeonato/${cup.id}`) },
+    ...(tonight
+      ? [{ key: 'sala', hue: MODE_HUE[tonight.mode] ?? AREA.compete, mark: MODE_TAG[tonight.mode], kicker: `${tonight.mode} · ${tonight.when}`, title: tonight.title, meta: `${tonight.cap - tonight.filled} vagas · host ${tonight.host}`, cta: s.joined.includes(tonight.id) ? 'Inscrito' : 'Entrar', icon: 'plus' as IconName, at: nextAt(tonight.when.split('· ')[1] ?? '21:30'), go: () => router.push(`/sala/${tonight.id}`) }]
+      : []),
+    ...(next
+      ? [{ key: 'aula', hue: AREA.learn, mark: '', kicker: `Continuar · ${next.trail}`, title: next.title, meta: `${next.min} min · +${next.xp} XP`, cta: 'Começar', icon: 'play' as IconName, go: () => router.push(`/aula/${next.id}`) }]
+      : []),
+    { key: 'cup', hue: MODE_HUE[cup.mode] ?? C.score, mark: MODE_TAG[cup.mode], kicker: `Campeonato · ${cup.date}`, title: cup.name, meta: cup.prize, cta: s.tournaments.includes(cup.id) ? 'Ver chave' : 'Inscrever', icon: 'medal' as IconName, go: () => router.push(`/campeonato/${cup.id}`) },
   ];
 
   return (
     <Screen>
-      {/* Cabeçalho pessoal: você no centro, não a marca */}
+      {/* Cabeçalho: você, seu nível e o que está esperando por você */}
       <View style={styles.head}>
-        <Press onPress={() => router.push('/perfil')} accessibilityRole="button" accessibilityLabel="Abrir perfil" highlight={false} style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, flex: 1 }}>
-          <Avatar id={s.avatar} size={46} ring={C.score} />
+        <Press onPress={() => router.push('/perfil')} accessibilityRole="button" accessibilityLabel={`Abrir perfil, nível ${level}`} highlight={false} style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, flex: 1 }}>
+          <XpRing avatar={s.avatar} value={into / XP_PER_LEVEL} level={level} />
           <View style={{ flex: 1 }}>
-            <T v="foot" tone={2}>{greeting()},</T>
-            <T v="d3" numberOfLines={1}>{s.nick}</T>
+            <T v="foot" tone={2}>
+              {greeting()}
+            </T>
+            <T v="d3" numberOfLines={1}>
+              {s.nick}
+            </T>
           </View>
         </Press>
         <View style={styles.streak} accessibilityLabel={`${s.streak} dias seguidos`}>
           <Icon name="flame" size={16} color={AREA.compete} />
-          <T v="title" style={{ color: AREA.compete }}>{s.streak}</T>
+          <T v="title" style={{ color: AREA.compete }}>
+            {s.streak}
+          </T>
         </View>
         <Press onPress={() => router.push('/conversas')} accessibilityRole="button" accessibilityLabel={unread ? `Conversas, ${unread} não lidas` : 'Conversas'} style={styles.round}>
           <Icon name="chat" size={20} />
           {!!unread && (
             <View style={styles.badge}>
-              <T v="cap" style={{ color: C.onScore, fontWeight: '700', fontSize: 11 }}>{unread}</T>
+              <T v="cap" style={{ color: C.onScore, fontWeight: '700', fontSize: 11 }}>
+                {unread}
+              </T>
             </View>
           )}
         </Press>
       </View>
 
-      {/* Rumo ao próximo nível: a recompensa é o motivo para jogar mais uma */}
-      <View style={styles.status}>
-        <Press onPress={() => router.push('/perfil')} accessibilityRole="button" accessibilityLabel={`Nível ${level}, ${into} de ${XP_PER_LEVEL} XP. Próxima recompensa: ${reward.name}`} highlight={false} scaleTo={0.99} style={{ flexDirection: 'row', alignItems: 'center', gap: S.md }}>
-          <View style={styles.levelBox}>
-            <T v="cap" tone="on" style={{ fontWeight: '700', fontSize: 10 }}>NÍVEL</T>
-            <Rolling value={level} size={30} color={C.onScore} family={F.display} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <T v="foot" tone={2}>No nível {level + 1} você ganha</T>
-            <T v="d4" numberOfLines={1} style={{ marginTop: 2 }}>{reward.name}</T>
-          </View>
-          <View style={styles.gift}>
-            <Icon name="gift" size={22} color={C.score} />
-          </View>
-        </Press>
-        <View style={{ marginTop: S.lg }}>
-          <Bar value={into / XP_PER_LEVEL} height={8} />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: S.sm }}>
-            <T v="cap" style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{into} / {XP_PER_LEVEL} XP</T>
-            <T v="cap" tone={3}>faltam {XP_PER_LEVEL - into} XP</T>
-          </View>
-        </View>
-        {/* Trilha das próximas recompensas */}
-        <View style={styles.track}>
-          <View style={styles.trackLine} />
-          {track.map(({ lv, r }, i) => (
-            <View key={lv} style={{ flex: 1, alignItems: 'center' }}>
-              <View style={[styles.trackNode, i === 0 ? { backgroundColor: C.score } : { backgroundColor: C.raised }]}>
-                <Icon name={REWARD_ICON[r.kind]} size={16} color={i === 0 ? C.onScore : C.text2} />
-              </View>
-              <T v="cap" tone={i === 0 ? 1 : 3} style={{ marginTop: 6, fontWeight: i === 0 ? '700' : '500' }}>Nv {lv}</T>
-              <T v="cap" tone={3} numberOfLines={1} style={{ fontSize: 11, paddingHorizontal: 2 }}>{r.name}</T>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {/* Missões do dia: o jeito rápido de subir */}
-      <View style={styles.missions}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: S.xs }}>
-          <T v="title">Missões de hoje</T>
-          <T v="cap" tone={3}>{missions.filter((m) => s.claimed.includes(m.id)).length}/{missions.length} resgatadas</T>
-        </View>
-        {missions.map((m, i) => {
-          const claimed = s.claimed.includes(m.id);
-          return (
-            <Animated.View key={m.id} layout={LinearTransition.duration(240).easing(ease)} style={[styles.mission, i > 0 && styles.missionLine]}>
-              <View style={[styles.missionIcon, { backgroundColor: tint(m.color, 0.16) }]}>
-                <Icon name={claimed ? 'check' : m.icon} size={16} color={m.color} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <T v="callout" tone={claimed ? 3 : 1} style={claimed && { textDecorationLine: 'line-through' }}>{m.label}</T>
-                <T v="cap" tone={3}>{m.progress !== undefined && !m.done ? `${m.progress}/3 · ` : ''}+{m.xp} XP</T>
-              </View>
-              {claimed ? (
-                <Animated.View entering={FadeIn.duration(220)}>
-                  <T v="cap" tone={3} style={{ fontWeight: '600' }}>Resgatado</T>
-                </Animated.View>
-              ) : m.done ? (
-                <Press onPress={() => claim(m.id, m.xp)} feedback="none" accessibilityRole="button" accessibilityLabel={`Resgatar ${m.xp} XP`} style={styles.claim}>
-                  <T v="foot" tone="on" style={{ fontWeight: '700' }}>Resgatar</T>
-                </Press>
-              ) : (
-                <Press onPress={m.go} accessibilityRole="button" accessibilityLabel={m.label} style={styles.go}>
-                  <T v="foot" style={{ fontWeight: '600' }}>Ir</T>
-                </Press>
-              )}
-            </Animated.View>
-          );
-        })}
-      </View>
-
-      {/* Destaques em carrossel, com a ponta do próximo aparecendo */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardW + S.md} decelerationRate="fast"
+      {/* Destaque: o que está acontecendo agora, grande e com contagem regressiva */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={cardW + S.md}
+        decelerationRate="fast"
         onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / (cardW + S.md)))}
         scrollEventThrottle={32}
-        contentContainerStyle={{ paddingHorizontal: PAD, gap: S.md }}
-        style={{ marginTop: S.xl }}>
+        contentContainerStyle={{ paddingHorizontal: PAD, gap: S.md }}>
         {features.map((f) => (
-          <Press key={f.key} onPress={f.go} accessibilityRole="button" accessibilityLabel={`${f.kicker}: ${f.title}`} style={[styles.feature, { width: cardW, backgroundColor: tint(f.hue, 0.15), borderColor: tint(f.hue, 0.32) }]}>
-            <T style={[styles.watermark, { color: tint(f.hue, 0.16) }]}>{f.mark}</T>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.sm }}>
-              {f.live && <LiveTag label="Agora" />}
-              <T v="foot" style={{ color: f.hue, fontWeight: '700' }} numberOfLines={1}>{f.kicker}</T>
-            </View>
-            <T v="d2" style={{ marginTop: S.sm }} numberOfLines={2}>{f.title}</T>
-            <T v="foot" tone={2} style={{ marginTop: S.xs }} numberOfLines={1}>{f.meta}</T>
-            <View style={{ flex: 1 }} />
-            {f.progress !== undefined && (
-              <View style={{ marginBottom: S.md }}>
-                <Bar value={f.progress} height={4} color={f.hue} />
-              </View>
-            )}
-            <View style={styles.ctaRow}>
-              <View style={[styles.cta, { backgroundColor: f.key === 'aula' ? C.score : C.text }]}>
-                <Icon name={f.key === 'aula' ? 'play' : 'chevron'} size={14} color={C.onScore} />
-                <T v="foot" tone="on" style={{ fontWeight: '700' }}>{f.cta}</T>
-              </View>
-            </View>
-          </Press>
+          <FeatureCard key={f.key} f={f} w={cardW} />
         ))}
       </ScrollView>
       <View style={styles.dots}>
@@ -198,18 +240,162 @@ export default function Home() {
         ))}
       </View>
 
-      <View style={{ flexDirection: 'row', gap: S.sm, marginHorizontal: PAD, marginTop: S.lg }}>
-        {SHORTCUTS.map((a) => (
-          <Press key={a.label} onPress={() => router.push(a.to)} accessibilityRole="button" accessibilityLabel={a.label} style={styles.shortcut}>
-            <View style={[styles.shortcutIcon, { backgroundColor: tint(a.color, 0.16) }]}>
-              <Icon name={a.icon} size={22} color={a.color} />
-            </View>
-            <T v="cap" numberOfLines={1} style={{ fontWeight: '600' }}>{a.label}</T>
-          </Press>
-        ))}
+      {/* Jogar agora: a ação principal do app, sempre a um toque */}
+      <View style={styles.quick}>
+        <Press onPress={() => router.push('/competitivo')} accessibilityRole="button" feedback="press" style={[styles.quickMain, { flex: 1 }]}>
+          <View style={styles.quickIcon}>
+            <Icon name="versus" size={20} color={C.score} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <T v="title" tone="on">
+              Achar partida
+            </T>
+            <T v="cap" style={{ color: 'rgba(18,20,25,0.7)' }}>
+              {s.rooms.filter((r) => r.state === 'aberta').length} salas abertas agora
+            </T>
+          </View>
+          <Icon name="chevron" size={14} color={C.onScore} />
+        </Press>
+        <Press onPress={() => router.push('/criar-sala')} accessibilityRole="button" accessibilityLabel="Criar sala" style={styles.quickSide}>
+          <Icon name="plus" size={22} />
+          <T v="cap" style={{ fontWeight: '600', marginTop: 2 }}>
+            Criar
+          </T>
+        </Press>
       </View>
 
-      {/* Salas de hoje como cartões de jogo, lado a lado */}
+      {/* Passe de nível: cada nível tem um prêmio visível, como num passe de temporada */}
+      <Section title="Passe da temporada" icon="gift" color={C.score} action={`faltam ${XP_PER_LEVEL - into} XP`}>
+        <View style={{ marginHorizontal: PAD }}>
+          <Bar value={into / XP_PER_LEVEL} height={8} />
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: PAD, gap: S.sm, paddingTop: S.md }}>
+          {tiers.map(({ lv, r, state }) => {
+            const isNext = state === 'next';
+            const got = state === 'got';
+            return (
+              <View key={lv} style={[styles.tier, isNext && { borderColor: C.score, backgroundColor: tint(C.score, 0.08) }]} accessibilityLabel={`Nível ${lv}: ${r.name}${got ? ', ganho' : isNext ? ', próximo' : ', bloqueado'}`}>
+                <T v="cap" tone={isNext ? 1 : 3} style={{ fontWeight: '700' }}>
+                  NV {lv}
+                </T>
+                <View style={[styles.tierIcon, { backgroundColor: isNext ? C.score : got ? tint(AREA.community, 0.16) : C.raised }]}>
+                  <Icon name={got ? 'check' : state === 'locked' ? 'lock' : REWARD_ICON[r.kind]} size={18} color={isNext ? C.onScore : got ? AREA.community : C.text3} />
+                </View>
+                <T v="cap" tone={state === 'locked' ? 3 : 1} numberOfLines={2} style={{ textAlign: 'center', fontWeight: '600' }}>
+                  {r.name}
+                </T>
+              </View>
+            );
+          })}
+        </ScrollView>
+      </Section>
+
+      {/* Missões do dia: o jeito rápido de subir */}
+      <Section title="Missões de hoje" icon="flag" color={AREA.learn} action={`${missions.filter((m) => s.claimed.includes(m.id)).length}/${missions.length} resgatadas`}>
+        <View style={styles.card}>
+          {missions.map((m, i) => {
+            const claimed = s.claimed.includes(m.id);
+            return (
+              <Animated.View key={m.id} layout={LinearTransition.duration(240).easing(ease)} style={[styles.row, i > 0 && styles.line]}>
+                <View style={[styles.rowIcon, { backgroundColor: tint(m.color, 0.16) }]}>
+                  <Icon name={claimed ? 'check' : m.icon} size={16} color={m.color} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <T v="callout" tone={claimed ? 3 : 1} style={claimed && { textDecorationLine: 'line-through' }}>
+                    {m.label}
+                  </T>
+                  <T v="cap" tone={3}>
+                    {m.progress !== undefined && !m.done ? `${m.progress}/3 · ` : ''}+{m.xp} XP
+                  </T>
+                </View>
+                {claimed ? (
+                  <Animated.View entering={FadeIn.duration(220)}>
+                    <T v="cap" tone={3} style={{ fontWeight: '600' }}>
+                      Resgatado
+                    </T>
+                  </Animated.View>
+                ) : m.done ? (
+                  <Press onPress={() => claim(m.id, m.xp)} feedback="none" accessibilityRole="button" accessibilityLabel={`Resgatar ${m.xp} XP`} style={styles.claim}>
+                    <T v="foot" tone="on" style={{ fontWeight: '700' }}>
+                      Resgatar
+                    </T>
+                  </Press>
+                ) : (
+                  <Press onPress={m.go} accessibilityRole="button" accessibilityLabel={m.label} style={styles.go}>
+                    <T v="foot" style={{ fontWeight: '600' }}>
+                      Ir
+                    </T>
+                  </Press>
+                )}
+              </Animated.View>
+            );
+          })}
+        </View>
+      </Section>
+
+      {/* Liga da semana: competição leve, os 3 primeiros sobem */}
+      <Section title="Liga Ouro" icon="medal" color={C.score} action="Rankings" onAction={() => router.push('/rankings')}>
+        <View style={styles.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: S.md }}>
+            <T v="foot" tone={2}>
+              Você está em <T v="foot" style={{ fontWeight: '700', color: C.text }}>#{myPos}</T>
+            </T>
+            <T v="cap" tone={3}>
+              Termina domingo · top 3 sobe
+            </T>
+          </View>
+          {league.map((p) => {
+            const me = p.id === 'me';
+            const pos = all.indexOf(p) + 1;
+            return (
+              <View key={p.id} style={[styles.leagueRow, me && styles.leagueMe]}>
+                <T v="foot" style={{ width: 20, fontWeight: '700', color: pos <= 3 ? AREA.community : C.text3, fontVariant: ['tabular-nums'] }}>
+                  {pos}
+                </T>
+                <Avatar id={p.avatar} size={30} />
+                <T v="callout" numberOfLines={1} style={{ flex: 1, fontWeight: me ? '700' : '400' }}>
+                  {me ? `${p.nick} · você` : p.nick}
+                </T>
+                <T v="foot" tone={2} style={{ fontVariant: ['tabular-nums'] }}>
+                  {p.pts} XP
+                </T>
+              </View>
+            );
+          })}
+          <View style={{ height: S.sm }} />
+        </View>
+      </Section>
+
+      {/* Amigos jogando agora */}
+      {!!playing.length && (
+        <Section title="Jogando agora" icon="community" color={AREA.community} action="Jogadores" onAction={() => router.push('/competitivo?aba=Jogadores')}>
+          <View style={styles.card}>
+            {playing.map(({ p, room }, i) => (
+              <View key={p.id} style={[styles.row, i > 0 && styles.line]}>
+                <Press onPress={() => router.push(`/jogador/${p.id}`)} accessibilityRole="button" accessibilityLabel={p.nick} highlight={false}>
+                  <Avatar id={p.avatar} size={40} />
+                  <View style={styles.onDot} />
+                </Press>
+                <View style={{ flex: 1 }}>
+                  <T v="callout" style={{ fontWeight: '600' }}>
+                    {p.nick}
+                  </T>
+                  <T v="cap" tone={3} numberOfLines={1}>
+                    em {room!.title} · {room!.filled}/{room!.cap}
+                  </T>
+                </View>
+                <Press onPress={() => router.push(`/sala/${room!.id}`)} accessibilityRole="button" accessibilityLabel={`Entrar na sala de ${p.nick}`} style={styles.go}>
+                  <T v="foot" style={{ fontWeight: '600' }}>
+                    {room!.state === 'ao vivo' ? 'Assistir' : 'Entrar'}
+                  </T>
+                </Press>
+              </View>
+            ))}
+          </View>
+        </Section>
+      )}
+
+      {/* Salas de hoje */}
       <Section title="Salas hoje" icon="compete" color={AREA.compete} action="Ver todas" onAction={() => router.push('/competitivo')}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: PAD, gap: S.md }}>
           {today.map((r) => {
@@ -226,13 +412,19 @@ export default function Home() {
                   )}
                 </View>
                 <View style={{ padding: S.md, gap: 4 }}>
-                  <T v="title" numberOfLines={1} style={{ fontSize: 15 }}>{r.title}</T>
-                  <T v="cap" tone={2} numberOfLines={1}>{r.when}</T>
+                  <T v="title" numberOfLines={1} style={{ fontSize: 15 }}>
+                    {r.title}
+                  </T>
+                  <T v="cap" tone={2} numberOfLines={1}>
+                    {r.when}
+                  </T>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.sm, marginTop: 4 }}>
                     <View style={{ flex: 1 }}>
                       <Bar value={r.filled / r.cap} height={3} color={joined ? C.score : hue} />
                     </View>
-                    <T v="cap" tone={3} style={{ fontVariant: ['tabular-nums'] }}>{r.filled}/{r.cap}</T>
+                    <T v="cap" tone={3} style={{ fontVariant: ['tabular-nums'] }}>
+                      {r.filled}/{r.cap}
+                    </T>
                   </View>
                 </View>
               </Press>
@@ -249,14 +441,20 @@ export default function Home() {
             <View style={styles.crown}>
               <Icon name="crown" size={18} color={C.onScore} />
             </View>
-            <T v="foot" style={{ color: C.score, fontWeight: '700' }}>VANTYX Org</T>
+            <T v="foot" style={{ color: C.score, fontWeight: '700' }}>
+              VANTYX Org
+            </T>
           </View>
-          <T v="d3" style={{ marginTop: S.md, maxWidth: 260 }}>Organize treinos e campeonatos de verdade</T>
+          <T v="d3" style={{ marginTop: S.md, maxWidth: 260 }}>
+            Organize treinos e campeonatos de verdade
+          </T>
           <View style={{ gap: 6, marginTop: S.md }}>
             {['Até 20 salas com 100 jogadores', 'Chaves e check-in automático', 'Comunidades privadas'].map((b) => (
               <View key={b} style={{ flexDirection: 'row', alignItems: 'center', gap: S.sm }}>
                 <Icon name="check" size={14} color={C.score} />
-                <T v="foot" tone={2}>{b}</T>
+                <T v="foot" tone={2}>
+                  {b}
+                </T>
               </View>
             ))}
           </View>
@@ -265,29 +463,16 @@ export default function Home() {
               <T v="title">R$ 19,90</T>/mês
             </T>
             <View style={[styles.cta, { backgroundColor: C.score }]}>
-              <T v="foot" tone="on" style={{ fontWeight: '700' }}>Ver planos</T>
+              <T v="foot" tone="on" style={{ fontWeight: '700' }}>
+                Ver planos
+              </T>
               <Icon name="chevron" size={12} color={C.onScore} />
             </View>
           </View>
         </Press>
       )}
 
-      <Section title="Parceiros online" icon="community" color={AREA.community} action="Jogadores" onAction={() => router.push('/competitivo?aba=Jogadores')}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: PAD, gap: S.lg }}>
-          {partners.map((p) => (
-            <Press key={p.id} onPress={() => router.push(`/jogador/${p.id}`)} accessibilityRole="button" accessibilityLabel={`${p.nick}, ${p.note ?? p.mode}`} highlight={false} style={{ width: 72, alignItems: 'center' }}>
-              <View>
-                <Avatar id={p.avatar} size={60} ring={AREA.community} />
-                <View style={styles.onDot} />
-              </View>
-              <T v="cap" numberOfLines={1} style={{ marginTop: S.sm, fontWeight: '600' }}>{p.nick}</T>
-              <T v="cap" tone={3} numberOfLines={1}>{p.mode}</T>
-            </Press>
-          ))}
-        </ScrollView>
-      </Section>
-
-      {/* Prévia da comunidade: um motivo para abrir a aba */}
+      {/* Prévia da comunidade */}
       <Section title="Na comunidade" icon="chat" color={AREA.community} action="Abrir" onAction={() => router.push('/comunidade')}>
         <View style={{ marginHorizontal: PAD, gap: S.sm }}>
           {s.posts.slice(0, 2).map((p) => (
@@ -295,55 +480,64 @@ export default function Home() {
               <Avatar id={p.avatar} size={36} />
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', gap: S.sm, alignItems: 'baseline' }}>
-                  <T v="foot" style={{ fontWeight: '700' }}>{p.author}</T>
-                  <T v="cap" tone={3}>{p.time}</T>
+                  <T v="foot" style={{ fontWeight: '700' }}>
+                    {p.author}
+                  </T>
+                  <T v="cap" tone={3}>
+                    {p.time}
+                  </T>
                 </View>
-                <T v="foot" tone={2} numberOfLines={2} style={{ marginTop: 2 }}>{p.text || 'Publicou um anexo'}</T>
+                <T v="foot" tone={2} numberOfLines={2} style={{ marginTop: 2 }}>
+                  {p.text || 'Publicou um anexo'}
+                </T>
               </View>
               <View style={{ alignItems: 'center', gap: 2 }}>
                 <Icon name="heart" size={16} color={C.text3} />
-                <T v="cap" tone={3}>{p.likes + (s.liked.includes(p.id) ? 1 : 0)}</T>
+                <T v="cap" tone={3}>
+                  {p.likes + (s.liked.includes(p.id) ? 1 : 0)}
+                </T>
               </View>
             </Press>
           ))}
         </View>
       </Section>
 
-      <Demo>VX são pontos virtuais, sem valor em dinheiro. Jogadores, salas e campeonatos são de demonstração.</Demo>
+      <Demo>VX são pontos virtuais, sem valor em dinheiro. Jogadores, salas, liga e campeonatos são de demonstração.</Demo>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: S.md, marginBottom: S.lg },
+  head: { paddingHorizontal: PAD, flexDirection: 'row', alignItems: 'center', gap: S.sm, marginBottom: S.xl },
+  ringLevel: { position: 'absolute', bottom: -4, alignSelf: 'center', minWidth: 22, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: C.score, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-  status: { marginHorizontal: PAD, backgroundColor: C.surface, borderRadius: R.md, padding: S.lg },
-  levelBox: { width: 58, height: 58, borderRadius: R.sm, backgroundColor: C.score, alignItems: 'center', justifyContent: 'center' },
-  gift: { width: 46, height: 46, borderRadius: 23, backgroundColor: tint(C.score, 0.14), alignItems: 'center', justifyContent: 'center' },
-  track: { flexDirection: 'row', marginTop: S.lg, paddingTop: S.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
-  trackNode: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  trackLine: { position: 'absolute', top: S.lg + 16, left: '12.5%', right: '12.5%', height: 2, backgroundColor: C.raised },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 36, borderRadius: 18, backgroundColor: tint(AREA.compete, 0.12) },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 44, borderRadius: 22, backgroundColor: tint(AREA.compete, 0.12) },
   badge: { position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: AREA.community, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: C.bg },
-  missions: { marginHorizontal: PAD, marginTop: S.md, backgroundColor: C.surface, borderRadius: R.md, paddingHorizontal: S.lg, paddingTop: S.lg, paddingBottom: S.sm },
-  mission: { flexDirection: 'row', alignItems: 'center', gap: S.md, minHeight: 56 },
-  missionLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
-  missionIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  claim: { backgroundColor: C.score, paddingHorizontal: 14, minHeight: 34, borderRadius: 17, justifyContent: 'center' },
-  go: { backgroundColor: C.raised, paddingHorizontal: 16, minHeight: 34, borderRadius: 17, justifyContent: 'center' },
+  hero: { height: HERO_H, borderRadius: RAD, padding: S.xl, overflow: 'hidden', backgroundColor: C.surface },
+  heroMark: { position: 'absolute', right: -8, top: -26, fontFamily: F.displayBlack, fontSize: 170, lineHeight: 180 },
+  timer: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(11,12,15,0.55)', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14 },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 20 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: S.md },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.line },
-  sub: { marginHorizontal: PAD, marginTop: S.xxl, padding: S.lg, borderRadius: R.md, backgroundColor: '#1A1B14', borderWidth: 1, borderColor: tint(C.score, 0.3), overflow: 'hidden' },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: N[4] },
+  quick: { flexDirection: 'row', gap: S.sm, marginHorizontal: PAD, marginTop: S.xl },
+  quickMain: { flexDirection: 'row', alignItems: 'center', gap: S.md, backgroundColor: C.score, borderRadius: RAD, paddingHorizontal: S.lg, minHeight: 68 },
+  quickIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.onScore, alignItems: 'center', justifyContent: 'center' },
+  quickSide: { width: 76, backgroundColor: C.surface, borderRadius: RAD, alignItems: 'center', justifyContent: 'center' },
+  card: { marginHorizontal: PAD, backgroundColor: C.surface, borderRadius: RAD, paddingHorizontal: S.lg },
+  tier: { width: 96, alignItems: 'center', gap: S.sm, paddingVertical: S.md, paddingHorizontal: S.sm, borderRadius: R.md + 4, backgroundColor: C.surface, borderWidth: 1.5, borderColor: 'transparent' },
+  tierIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: S.md, minHeight: 64 },
+  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: N[4] },
+  rowIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  claim: { backgroundColor: C.score, paddingHorizontal: 14, minHeight: 36, borderRadius: 18, justifyContent: 'center' },
+  go: { backgroundColor: C.raised, paddingHorizontal: 16, minHeight: 36, borderRadius: 18, justifyContent: 'center' },
+  leagueRow: { flexDirection: 'row', alignItems: 'center', gap: S.md, minHeight: 48, paddingHorizontal: S.sm, marginHorizontal: -S.sm, borderRadius: R.md + 2 },
+  leagueMe: { backgroundColor: tint(C.score, 0.1) },
+  onDot: { position: 'absolute', right: 0, bottom: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: AREA.community, borderWidth: 2, borderColor: C.surface },
+  roomCard: { width: 156, backgroundColor: C.surface, borderRadius: R.md + 4, overflow: 'hidden' },
+  roomTop: { height: 84, alignItems: 'center', justifyContent: 'center' },
+  sub: { marginHorizontal: PAD, marginTop: S.xxl, padding: S.xl, borderRadius: RAD, backgroundColor: '#1A1B14', borderWidth: 1, borderColor: tint(C.score, 0.3), overflow: 'hidden' },
   subMark: { position: 'absolute', right: -10, top: -18, fontFamily: F.displayBlack, fontSize: 120, lineHeight: 130, color: tint(C.score, 0.07) },
   crown: { width: 30, height: 30, borderRadius: 9, backgroundColor: C.score, alignItems: 'center', justifyContent: 'center' },
-  feature: { height: 220, borderRadius: R.md, borderWidth: 1, padding: S.lg, overflow: 'hidden' },
-  watermark: { position: 'absolute', right: -6, bottom: -30, fontFamily: F.display, fontSize: 150, lineHeight: 160 },
-  ctaRow: { flexDirection: 'row' },
-  cta: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 38, borderRadius: 19 },
-  shortcut: { flex: 1, backgroundColor: C.surface, borderRadius: R.md, paddingVertical: S.md, alignItems: 'center', gap: S.sm },
-  shortcutIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  roomCard: { width: 156, backgroundColor: C.surface, borderRadius: R.md, overflow: 'hidden' },
-  roomTop: { height: 84, alignItems: 'center', justifyContent: 'center' },
-  onDot: { position: 'absolute', right: 2, bottom: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: AREA.community, borderWidth: 2, borderColor: C.bg },
-  postCard: { flexDirection: 'row', alignItems: 'center', gap: S.md, backgroundColor: C.surface, borderRadius: R.md, padding: S.md },
+  postCard: { flexDirection: 'row', alignItems: 'center', gap: S.md, backgroundColor: C.surface, borderRadius: R.md + 4, padding: S.md },
 });

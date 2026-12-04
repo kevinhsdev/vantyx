@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AVATAR_BG, Avatar, ThreadAvatar } from '@/broadcast';
 import { AUTO_REPLIES, PLAYERS, threadMeta, type Message } from '@/data';
 import { useStore } from '@/store';
-import { AREA, C, F, N, PAD, R, S, tint, safeTop } from '@/theme';
+import { AREA, C, F, N, PAD, R, S, tint, safeTop, safeBottom } from '@/theme';
 import { Icon, Press, T, haptic } from '@/ui';
 
 const EMOJIS = ['👍', '❤️', '😂', '🔥', '😮', '🎉'];
@@ -252,7 +252,7 @@ export default function Chat() {
           </Animated.View>
         )}
 
-        <View style={[styles.composer, { paddingBottom: insets.bottom + S.sm }]}>
+        <View style={[styles.composer, { paddingBottom: safeBottom(insets.bottom) + S.xs }]}>
           <Press onPress={pickImage} accessibilityRole="button" accessibilityLabel="Anexar foto" style={styles.tool}>
             <Icon name="plus" size={22} color={C.text2} />
           </Press>
@@ -296,7 +296,7 @@ export default function Chat() {
           <Press onPress={() => setSel(null)} feedback="none" highlight={false} scaleTo={1} accessibilityLabel="Fechar" style={styles.scrim}>
             <View />
           </Press>
-          <Animated.View entering={FadeInDown.duration(220)} style={[styles.sheet, { paddingBottom: insets.bottom + S.lg }]}>
+          <Animated.View entering={FadeInDown.duration(220)} style={[styles.sheet, { paddingBottom: safeBottom(insets.bottom) + S.md }]}>
             <View style={[styles.bubble, sel.me ? styles.mine : styles.theirs, { alignSelf: sel.me ? 'flex-end' : 'flex-start', maxWidth: '86%' }]}>
               <T v="callout" tone={sel.me ? 'on' : 1} numberOfLines={4}>
                 {sel.text || '📷 Foto'}

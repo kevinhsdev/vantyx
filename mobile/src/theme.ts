@@ -45,6 +45,8 @@ export const PAD = 20;
 // Topo seguro: a área da câmera/status bar e, no mínimo, 20pt quando ela não existe (web, Android sem recorte).
 // Depois dela vem o respiro de 16pt onde ficaria a barra de navegação (HIG / Material 3).
 export const safeTop = (inset: number) => Math.max(inset, 20);
+// Base segura: o indicador de início do iPhone ou, no mínimo, 16pt.
+export const safeBottom = (inset: number) => Math.max(inset, 16);
 export const R = { sm: 4, md: 8 } as const;
 
 // Movimento: ease-out forte para entradas, springs críticos para objetos.

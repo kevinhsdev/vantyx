@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bracket, Cut } from '@/broadcast';
 import { BRACKET, TOURNAMENTS } from '@/data';
 import { useStore } from '@/store';
-import { C, N, PAD, S } from '@/theme';
+import { C, N, PAD, S, safeBottom } from '@/theme';
 import { Button, Rolling, Stamp, T } from '@/ui';
 
 const RULES = [
@@ -80,7 +80,7 @@ export default function Campeonato() {
         </T>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + S.md }]}>
+      <View style={[styles.footer, { paddingBottom: safeBottom(insets.bottom) + S.sm }]}>
         {inn ? (
           <Button label="Cancelar inscrição" kind="quiet" onPress={() => s.toggleTournament(t.id)} />
         ) : (

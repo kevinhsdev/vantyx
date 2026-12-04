@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/broadcast';
 import { GROUPS, MODE_TAG, PLAYERS } from '@/data';
 import { useStore } from '@/store';
-import { C, F, MODE_HUE, N, PAD, R, S } from '@/theme';
+import { C, F, MODE_HUE, N, PAD, R, S, safeBottom } from '@/theme';
 import { Button, Icon, LiveTag, Rolling, Stamp, T } from '@/ui';
 
 export default function Sala() {
@@ -89,7 +89,7 @@ export default function Sala() {
         </T>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + S.md }]}>
+      <View style={[styles.footer, { paddingBottom: safeBottom(insets.bottom) + S.sm }]}>
         {room.mine ? (
           <Button label="Convidar parceiros" icon="plus" onPress={() => router.push('/competitivo?aba=Jogadores')} />
         ) : joined ? (

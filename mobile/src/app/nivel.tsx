@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Cut } from '@/broadcast';
 import { levelOf, rewardAt } from '@/data';
 import { useStore } from '@/store';
-import { C, F, N, PAD, S } from '@/theme';
+import { C, F, N, PAD, S, safeBottom, safeTop } from '@/theme';
 import { Button, Rolling, T, ease, haptic } from '@/ui';
 
 // O momento épico: subir de nível vira o replay de uma transmissão.
@@ -56,7 +56,7 @@ export default function Nivel() {
   return (
     <View style={{ flex: 1 }} accessibilityViewIsModal>
       <Animated.View style={[{ position: 'absolute', inset: 0, backgroundColor: 'rgba(11,12,15,0.96)' }, scrimStyle]} />
-      <View style={{ flex: 1, justifyContent: 'center', paddingTop: insets.top }}>
+      <View style={{ flex: 1, justifyContent: 'center', paddingTop: safeTop(insets.top) }}>
         <Animated.View style={b1}>
           <Cut fill={C.score} cut={28} style={{ marginRight: 40, paddingLeft: PAD, paddingVertical: S.lg, flexDirection: 'row', alignItems: 'center', gap: S.lg }}>
             <Text style={{ fontFamily: F.displayBlack, fontSize: 30, color: C.onScore }}>NÍVEL</Text>
@@ -77,11 +77,11 @@ export default function Nivel() {
           </T>
         </Animated.View>
       </View>
-      <Animated.View style={[{ paddingHorizontal: PAD, paddingBottom: insets.bottom + S.lg, gap: S.sm }, restStyle]}>
+      <Animated.View style={[{ paddingHorizontal: PAD, paddingBottom: safeBottom(insets.bottom) + S.md, gap: S.sm }, restStyle]}>
         <Button label="Continuar" onPress={() => close()} />
         <Button label="Ver meu perfil" kind="quiet" onPress={() => close('/perfil')} />
       </Animated.View>
-      <View style={{ position: 'absolute', top: insets.top + S.lg, left: PAD, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ position: 'absolute', top: safeTop(insets.top) + S.md, left: PAD, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <View style={{ width: 8, height: 8, backgroundColor: N[6] }} />
         <T v="label" tone={3}>Replay</T>
       </View>

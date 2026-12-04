@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Diagram } from '@/broadcast';
 import { LESSONS } from '@/data';
 import { useStore } from '@/store';
-import { C, N, PAD, S, safeTop } from '@/theme';
+import { C, N, PAD, S, safeTop, safeBottom } from '@/theme';
 import { Button, Icon, Press, T, haptic } from '@/ui';
 
 export default function Aula() {
@@ -76,7 +76,7 @@ export default function Aula() {
         )}
       />
 
-      <View style={{ paddingHorizontal: PAD, paddingBottom: insets.bottom + S.md, paddingTop: S.md, gap: S.sm, borderTopWidth: 1, borderTopColor: N[3] }}>
+      <View style={{ paddingHorizontal: PAD, paddingBottom: safeBottom(insets.bottom) + S.sm, paddingTop: S.md, gap: S.sm, borderTopWidth: 1, borderTopColor: N[3] }}>
         {last ? (
           <>
             {!done && <Button label={`Concluir aula · +${lesson.xp} XP`} onPress={finish} />}

@@ -133,6 +133,8 @@ const ICONS = {
   smile: ['face.smiling', 'mood'],
   shield: ['lock.shield', 'shield'],
   info: ['info.circle', 'info'],
+  mail: ['envelope', 'mail'],
+  at: ['at', 'alternate_email'],
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -539,11 +541,14 @@ export function Section({ title, action, onAction, children, style, icon, color 
           )}
           <T v="d3" accessibilityRole="header">{title}</T>
         </View>
-        {action && (
-          <Pressable onPress={onAction} hitSlop={12} accessibilityRole="link">
-            <T v="callout" tone={2}>{action}</T>
-          </Pressable>
-        )}
+        {action &&
+          (onAction ? (
+            <Pressable onPress={onAction} hitSlop={12} accessibilityRole="link">
+              <T v="callout" tone={2}>{action}</T>
+            </Pressable>
+          ) : (
+            <T v="foot" tone={3}>{action}</T>
+          ))}
       </View>
       {children}
     </Animated.View>

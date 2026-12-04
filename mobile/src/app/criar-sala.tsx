@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MODES, type Mode } from '@/data';
 import { useStore } from '@/store';
-import { C, F, N, PAD, R, S } from '@/theme';
+import { C, F, N, PAD, R, S, safeBottom } from '@/theme';
 import { Button, Chips, Icon, Press, Rolling, Segmented, T } from '@/ui';
 
 const WHEN = ['Agora', 'Hoje · 21:00', 'Hoje · 22:00', 'Amanhã · 20:00'] as const;
@@ -112,7 +112,7 @@ export default function CriarSala() {
         </Field>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + S.md }]}>
+      <View style={[styles.footer, { paddingBottom: safeBottom(insets.bottom) + S.sm }]}>
         {blocked ? (
           <>
             <T v="foot" tone={2} style={{ marginBottom: S.sm }}>

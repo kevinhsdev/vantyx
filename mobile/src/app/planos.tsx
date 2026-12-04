@@ -5,7 +5,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useStore } from '@/store';
-import { C, F, N, PAD, R, S, tint } from '@/theme';
+import { C, F, N, PAD, R, S, tint, safeBottom } from '@/theme';
 import { Button, Icon, Press, Segmented, T, haptic } from '@/ui';
 
 type Id = 'Free' | 'Pro' | 'Elite' | 'Org';
@@ -214,7 +214,7 @@ export default function Planos() {
       </ScrollView>
 
       {/* Ação fixa embaixo */}
-      <View style={[styles.footer, { paddingBottom: insets.bottom + S.md }]}>
+      <View style={[styles.footer, { paddingBottom: safeBottom(insets.bottom) + S.sm }]}>
         <Button
           label={active ? `${chosen.name} ativo` : `Assinar ${chosen.name} · ${brl(price(chosen))}/mês`}
           kind={active ? 'quiet' : 'primary'}

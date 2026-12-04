@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, AVATAR_COUNT, COVERS, Cover, coverColor } from '@/broadcast';
 import { MODES, PLATFORMS, type Mode } from '@/data';
 import { useStore } from '@/store';
-import { C, F, N, PAD, R, S } from '@/theme';
+import { C, F, N, PAD, R, S, safeBottom } from '@/theme';
 import { Button, Chips, Press, T, haptic } from '@/ui';
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
@@ -117,7 +117,7 @@ export default function EditarPerfil() {
         </Field>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + S.md }]}>
+      <View style={[styles.footer, { paddingBottom: safeBottom(insets.bottom) + S.sm }]}>
         <Button label="Salvar" onPress={save} />
       </View>
     </KeyboardAvoidingView>
