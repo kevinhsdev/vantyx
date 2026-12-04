@@ -180,6 +180,7 @@ export default function Configuracoes() {
       </Group>
 
       <Group title="Sobre">
+        <Row icon="play" color={AREA.learn} label="Ver o tutorial de novo" onPress={() => router.push('/rever-tutorial')} />
         <Row icon="info" color={C.text2} label="Versão" value="0.1 · demonstração" />
         <Row icon="flag" color={C.text2} label="Plataformas" value={`Você joga no ${s.platform}`} onPress={() => router.push('/editar-perfil')} last />
       </Group>

@@ -6,14 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { BrandMark, Logo } from '@/broadcast';
-import { AREA, C, PAD, S, safeTop, tint } from '@/theme';
-import { Icon, Press, T, ease, type IconName } from '@/ui';
-
-const PILLARS: { icon: IconName; color: string; title: string; body: string }[] = [
-  { icon: 'learn', color: AREA.learn, title: 'Aprenda', body: 'Aulas curtas de build, edição e endgame' },
-  { icon: 'versus', color: AREA.compete, title: 'Jogue', body: 'Salas, scrims e campeonatos organizados' },
-  { icon: 'community', color: AREA.community, title: 'Encontre sua galera', body: 'Duplas, grupos e conversas' },
-];
+import { C, PAD, S, safeTop } from '@/theme';
+import { Icon, Press, T, ease } from '@/ui';
 
 // Fundo: brilho amarelo no canto e as faixas diagonais da transmissão.
 function Backdrop() {
@@ -67,7 +61,7 @@ export default function Welcome() {
           </T>
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(100).duration(460).easing(ease)} style={{ marginTop: S.xxxl }}>
+        <Animated.View entering={FadeInDown.delay(100).duration(460).easing(ease)} style={{ marginTop: 'auto', paddingTop: S.xxxl }}>
           <T v="d1" style={{ fontSize: big, lineHeight: big * 0.96 }}>
             Seu próximo nível{'\n'}
             <T v="d1" tone="score" style={{ fontSize: big, lineHeight: big * 0.96 }}>
@@ -76,23 +70,13 @@ export default function Welcome() {
           </T>
         </Animated.View>
 
-        <View style={{ marginTop: S.xxl, gap: S.lg }}>
-          {PILLARS.map((p, i) => (
-            <Animated.View key={p.title} entering={FadeInDown.delay(220 + i * 70).duration(420).easing(ease)} style={{ flexDirection: 'row', alignItems: 'center', gap: S.md }}>
-              <View style={[styles.pillar, { backgroundColor: tint(p.color, 0.16) }]}>
-                <Icon name={p.icon} size={20} color={p.color} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <T v="title">{p.title}</T>
-                <T v="foot" tone={2}>
-                  {p.body}
-                </T>
-              </View>
-            </Animated.View>
-          ))}
-        </View>
+        <Animated.View entering={FadeInDown.delay(200).duration(420).easing(ease)}>
+          <T v="body" tone={2} style={{ marginTop: S.lg, maxWidth: 300 }}>
+            Aprenda, jogue e ache sua galera de Fortnite.
+          </T>
+        </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(480).duration(420).easing(ease)} style={{ marginTop: 'auto', paddingTop: S.xl, gap: S.sm }}>
+        <Animated.View entering={FadeInDown.delay(320).duration(420).easing(ease)} style={{ marginTop: 'auto', paddingTop: S.xl, gap: S.sm }}>
           <AuthButton label="Continuar com Apple" mark={<BrandMark brand="apple" />} bg="#FFFFFF" ink="#000000" onPress={next} />
           <AuthButton label="Continuar com Google" mark={<BrandMark brand="google" />} bg={C.surface} ink={C.text} border={C.line} onPress={next} />
           <AuthButton label="Continuar com Discord" mark={<BrandMark brand="discord" />} bg="#5865F2" ink="#FFFFFF" onPress={next} />
@@ -108,7 +92,6 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   logoPlate: { width: 44, height: 44, borderRadius: 12, backgroundColor: C.score, alignItems: 'center', justifyContent: 'center' },
-  pillar: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   auth: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 54, borderRadius: 27, paddingHorizontal: S.xl },
   authMark: { width: 22, alignItems: 'center' },
 });

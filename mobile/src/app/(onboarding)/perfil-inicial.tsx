@@ -45,8 +45,8 @@ export default function PerfilInicial() {
       return;
     }
     haptic.success();
-    set({ nick, level, avatar, avatarSet: true, onboarded: true });
-    router.replace('/');
+    set({ nick, level, avatar, avatarSet: true });
+    router.push('/tutorial');
   };
 
   return (
@@ -151,7 +151,7 @@ export default function PerfilInicial() {
           })}
         </View>
 
-        <Button label="Entrar no VANTYX" onPress={enter} disabled={!nickOk || !level} style={{ marginTop: S.xxl }} />
+        <Button label="Continuar" onPress={enter} disabled={!nickOk || !level} style={{ marginTop: S.xxl }} />
         <T v="cap" tone={3} style={{ textAlign: 'center', marginTop: S.md }}>
           Plataforma e região a gente pergunta depois, quando fizer diferença.
         </T>

@@ -48,6 +48,7 @@ function Nav() {
           <Stack.Screen name="conversas" options={{ title: 'Conversas' }} />
           <Stack.Screen name="chat" options={{ headerShown: false }} />
           <Stack.Screen name="configuracoes" options={{ title: 'Configurações' }} />
+        <Stack.Screen name="rever-tutorial" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
           <Stack.Screen name="rankings" options={{ title: 'Rankings' }} />
           <Stack.Screen name="editar-perfil" options={{ title: 'Editar perfil', presentation: 'modal' }} />
           <Stack.Screen name="planos" options={{ title: 'Planos', presentation: 'modal' }} />
