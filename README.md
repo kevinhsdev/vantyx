@@ -17,6 +17,7 @@ Leia o QR code com o Expo Go no celular, ou aperte `w` para abrir no navegador.
 ## Pastas
 
 - `mobile/` o app (rotas em `mobile/src/app`, tema em `mobile/src/theme.ts`)
+- Site: https://kevinhsdev.github.io/vantyx/ (publicado pelo GitHub Actions a cada push na main)
 - `brand/` logo, ícone e marca em SVG (gerados por `mobile/scripts/make-brand.py`)
 - `PRODUCT.md` e `DECISOES-DESIGN.md` produto e direção visual
 - `.impeccable/` brief, perguntas e capturas da revisão de design
