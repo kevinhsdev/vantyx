@@ -131,6 +131,7 @@ export const BRACKET = [
 export type Post = {
   id: string; author: string; avatar: number; time: string; text: string; likes: number; comments: number;
   attach?: { kind: 'room'; roomId: string } | { kind: 'lesson'; lessonId: string };
+  image?: string;
 };
 export const POSTS: Post[] = [
   { id: 'f1', author: 'Lua.Clutch', avatar: 2, time: '12 min', text: 'Abri sala de Box Fight 2v2 hoje às 21:30. Faltam duas vagas, quem treinou edição essa semana cola.', likes: 34, comments: 8, attach: { kind: 'room', roomId: 'r1' } },
@@ -139,12 +140,12 @@ export const POSTS: Post[] = [
   { id: 'f4', author: 'nando.edit', avatar: 4, time: '5 h', text: 'Dica de scrim: depois de cada partida, 10 minutos de revisão com a equipe. Sem caça às bruxas, só o que fazer diferente.', likes: 88, comments: 19 },
 ];
 
-export type Group = { id: string; name: string; about: string; members: number; tag: string };
+export type Group = { id: string; name: string; about: string; members: number; tag: string; hue: string; online: number; mode: Mode };
 export const GROUPS: Group[] = [
-  { id: 'g1', name: 'Build Masters', about: 'Treino diário de construção e edição.', members: 1840, tag: 'BM' },
-  { id: 'g2', name: 'Vantyx Competitive', about: 'Scrims, campeonatos e revisão de partidas.', members: 962, tag: 'VC' },
-  { id: 'g3', name: 'Primeiro Drop', about: 'Para quem está começando. Pergunte sem medo.', members: 3105, tag: 'PD' },
-  { id: 'g4', name: 'Zero Build Brasil', about: 'Tudo sobre o modo sem construção.', members: 1277, tag: 'ZB' },
+  { id: 'g1', name: 'Build Masters', about: 'Treino diário de construção e edição.', members: 1840, tag: 'BM', hue: '#7EE0B5', online: 132, mode: 'Build' },
+  { id: 'g2', name: 'Vantyx Competitive', about: 'Scrims, campeonatos e revisão de partidas.', members: 962, tag: 'VC', hue: '#FF9F7A', online: 58, mode: 'Scrims' },
+  { id: 'g3', name: 'Primeiro Drop', about: 'Para quem está começando. Pergunte sem medo.', members: 3105, tag: 'PD', hue: '#8FB3FF', online: 241, mode: 'Duplas' },
+  { id: 'g4', name: 'Zero Build Brasil', about: 'Tudo sobre o modo sem construção.', members: 1277, tag: 'ZB', hue: '#C9A7FF', online: 87, mode: 'Zero Build' },
 ];
 
 export type Message = { id: string; author: string; avatar: number; text: string; time: string; me?: boolean };

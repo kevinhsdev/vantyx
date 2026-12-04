@@ -65,7 +65,7 @@ type Ctx = State & {
   toggleRoom: (id: string) => void;
   createRoom: (room: Omit<Room, 'id' | 'filled' | 'state' | 'code' | 'host' | 'mine'>) => string;
   toggleLike: (id: string) => void;
-  addPost: (text: string) => void;
+  addPost: (text: string, extra?: Pick<Post, 'attach' | 'image'>) => void;
   toggleGroup: (id: string) => void;
   sendMessage: (text: string) => void;
   toggleTournament: (id: string) => void;
@@ -114,10 +114,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toggleLike(id) {
       setS((p) => ({ ...p, liked: toggle(p.liked, id) }));
     },
-    addPost(text) {
+    addPost(text, extra) {
       setS((p) => ({
         ...p,
-        posts: [{ id: `post-${Date.now()}`, author: p.nick, avatar: p.avatar, time: 'agora', text, likes: 0, comments: 0 }, ...p.posts],
+        posts: [{ id: `post-${Date.now()}`, author: p.nick, avatar: p.avatar, time: 'agora', text, likes: 0, comments: 0, ...extra }, ...p.posts],
       }));
     },
     toggleGroup(id) {

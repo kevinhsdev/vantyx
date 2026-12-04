@@ -97,6 +97,8 @@ const ICONS = {
   edit: ['pencil', 'edit'],
   chevron: ['chevron.right', 'chevron_right'],
   back: ['chevron.left', 'arrow_back'],
+  image: ['photo', 'image'],
+  tag: ['number', 'tag'],
   close: ['xmark', 'close'],
   check: ['checkmark', 'check'],
   lock: ['lock.fill', 'lock'],
