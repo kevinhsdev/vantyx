@@ -22,7 +22,7 @@ Leia o QR code com o Expo Go no celular, ou aperte `w` para abrir no navegador.
 - `PRODUCT.md` e `DECISOES-DESIGN.md` produto e direção visual
 - `.impeccable/` brief, perguntas e capturas da revisão de design
 
-## Marca
+## Marca do APP
 
 | Cor | Hex | Uso |
 |---|---|---|
